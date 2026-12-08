@@ -77,21 +77,13 @@
   .spacer { flex: 1; min-height: 0; }
 
   /* ---------- バトル ---------- */
-  #screen-battle { transition: filter .4s; }
   #screen-battle::before { /* 画面下に向けて暗くして文字を読みやすくする */
     content: ""; position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(180deg, rgba(10,18,48,.25) 0%, rgba(10,18,48,0) 30%, rgba(10,18,48,.55) 62%, rgba(10,18,48,.92) 100%);
   }
   #screen-battle > * { position: relative; }
-  #screen-battle.dark { filter: brightness(.6) saturate(.8); }
   .top-row { width: 100%; max-width: 440px; display: flex; align-items: center; justify-content: space-between; padding-right: 46px; }
-  .enemy-name { font-size: 18px; font-weight: 900; color: #ffd94d; letter-spacing: 1px; text-shadow: 0 2px 6px rgba(0,0,0,.7); margin-top: 8px; }
-  .hp-wrap { width: 100%; margin-top: 6px; }
-  .hpbar { height: 16px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; overflow: hidden; position: relative; }
-  .hptrail, .hpfill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
-  .hptrail { width: 100%; background: #fff3c4; transition: width .7s ease .4s; }
-  .hpfill { width: 100%; background: linear-gradient(90deg, #ff5f6d, #ff8a5c); transition: width .3s ease-out; }
-  .hptext { font-size: 12px; font-weight: 800; color: #fff; margin-top: 3px; text-shadow: 0 1px 4px #000; }
+  .enemy-name { font-size: 20px; font-weight: 900; color: #ffd94d; letter-spacing: 1px; text-shadow: 0 2px 6px rgba(0,0,0,.7); margin-top: 8px; }
 
   .stage { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
   #enemy-img { max-height: 100%; max-width: 78%; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0,0,0,.55)); transition: opacity .6s, transform .6s; }
@@ -212,10 +204,6 @@
   <div class="top-row"><div class="badge" id="round-label">ラウンド 1 / 3</div></div>
   <div class="inner">
     <div class="enemy-name" id="enemy-name">ダークスライム</div>
-    <div class="hp-wrap">
-      <div class="hpbar"><div class="hptrail" id="hp-trail"></div><div class="hpfill" id="hp-fill"></div></div>
-      <div class="hptext" id="hp-text">HP 40 / 40</div>
-    </div>
     <div class="stage">
       <img id="enemy-img" alt="" width="300" height="480">
       <div id="judge"></div>
@@ -381,13 +369,6 @@
   function fmt(ms) { return (ms / 1000).toFixed(3); }
 
   // ---------- 画面 ----------
-  function setHP(animate) {
-    var r = rounds[roundIndex], pct = Math.max(0, hp / r.hp * 100) + "%";
-    $("hp-fill").style.width = pct;
-    $("hp-trail").style.transition = animate ? "" : "none";
-    $("hp-trail").style.width = pct;
-    $("hp-text").textContent = "HP " + hp + " / " + r.hp;
-  }
   function setElapsed(text) { $("elapsed").innerHTML = text + "<small> 秒</small>"; }
 
   function setupRound() {
@@ -395,7 +376,6 @@
     var r = rounds[roundIndex];
     state = "idle"; hp = r.hp;
     $("screen-battle").style.backgroundImage = "url(assets/img/" + r.bg + ".jpg)";
-    $("screen-battle").classList.remove("dark");
     $("round-label").textContent = "ラウンド " + (roundIndex + 1) + " / 3";
     $("enemy-name").textContent = r.enemy;
     var img = $("enemy-img"); img.className = ""; img.src = "assets/img/" + r.img + ".png"; img.alt = r.enemy;
@@ -406,7 +386,6 @@
     if (r.hidden) { hide("gauge-wrap"); show("gauge-lost"); } else { show("gauge-wrap"); hide("gauge-lost"); }
     $("note").innerHTML = r.hint;
     if (r.hidden) {
-      $("screen-battle").classList.add("dark");
       $("elapsed").className = "elapsed unknown"; setElapsed("?.???");
       $("note").textContent = "ゲージなし。体内時計だけが頼り！";
       retrigger($("warn"), "show");
@@ -414,7 +393,6 @@
       later(function () { $("warn").classList.remove("show"); }, WARNING_MS);
     }
     var a = $("action"); a.className = "btn"; a.textContent = "START"; a.disabled = false;
-    setHP(false);
   }
 
   function tick() {
@@ -463,7 +441,6 @@
     var killed = dmg >= hp;
     hp = Math.max(0, hp - dmg);
 
-    $("screen-battle").classList.remove("dark");
     $("elapsed").className = "elapsed"; setElapsed(fmt(actual));
     if (!r.hidden) { $("gauge-fill").style.transform = "scaleX(" + Math.min(actual / r.target, 1) + ")"; }
     $("note").innerHTML = "誤差 <b>" + fmt(err) + "秒</b>" + (err === 0 ? "（ジャスト！）" : signed < 0 ? "（早い）" : "（遅い）") + "　+" + sc + "点";
@@ -476,7 +453,6 @@
     } else {
       d.textContent = dmg; d.className = judge === "EXCELLENT" ? "big" : ""; retrigger(d, "show");
       retrigger(img, "hit");
-      setHP(true);
     }
 
     play("stop");
