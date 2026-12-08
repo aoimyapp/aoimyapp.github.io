@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a1230">
+<title>タイムブレイブ ブラウザ体験版</title>
+<link rel="icon" href="assets/img/tokiseki.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="タイムブレイブ ブラウザ体験版">
+<meta property="og:description" content="ダウンロード不要・約30秒。あなたの体内時計は何点？ブラウザですぐ遊べるタイムブレイブの体験版。">
+<meta property="og:url" content="https://aoimyapp.github.io/timebrave/demo/">
+<meta property="og:image" content="https://aoimyapp.github.io/timebrave/demo/assets/img/og_image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="タイムブレイブ ブラウザ体験版">
+<meta name="twitter:description" content="ダウンロード不要・約30秒。あなたの体内時計は何点？">
+<meta name="twitter:image" content="https://aoimyapp.github.io/timebrave/demo/assets/img/og_image.jpg">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+  body {
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    background: #0a1230; color: #fff; text-align: center;
+  }
+  button { font-family: inherit; touch-action: manipulation; }
+  .hidden { display: none !important; }
+
+  .screen {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+    padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 16px)
+             calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 16px);
+    background-size: cover; background-position: center; background-color: #101e3c;
+  }
+  .inner { width: 100%; max-width: 440px; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; }
+
+  .gold-text {
+    background: linear-gradient(180deg, #fff3c4 0%, #ffd94d 45%, #c98f1b 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 900;
+  }
+  .badge {
+    font-size: 12px; font-weight: 800; color: #ffd94d; background: rgba(10,18,48,.72);
+    border: 1px solid #c9a227; border-radius: 999px; padding: 5px 14px; letter-spacing: 1px;
+  }
+  .card {
+    width: 100%; background: rgba(10,18,48,.82); border: 1px solid rgba(255,217,77,.45);
+    border-radius: 18px; padding: 18px 16px; box-shadow: 0 8px 30px rgba(0,0,0,.35);
+  }
+  .btn {
+    width: 100%; border: none; border-radius: 999px; padding: 17px 0; margin-top: 12px;
+    font-size: 20px; font-weight: 900; letter-spacing: 3px; cursor: pointer; color: #1a1200;
+    background: linear-gradient(180deg, #ffe98a, #f5b81d); box-shadow: 0 6px 0 #a67c00, 0 10px 24px rgba(0,0,0,.4);
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #a67c00; }
+  .btn.app { background: linear-gradient(180deg, #4da3ff, #1668d8); color: #fff; box-shadow: 0 6px 0 #0b3d85, 0 10px 24px rgba(0,0,0,.4); }
+  .btn.app:active { box-shadow: 0 2px 0 #0b3d85; }
+  .btn.ghost { background: rgba(255,255,255,.12); color: #fff; box-shadow: none; border: 1px solid rgba(255,255,255,.35); font-size: 16px; padding: 13px 0; }
+  .btn.ghost:active { transform: none; background: rgba(255,255,255,.22); }
+
+  #mute {
+    position: fixed; z-index: 50; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 10px);
+    width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,217,77,.6);
+    background: rgba(10,18,48,.75); color: #ffd94d; font-size: 18px; line-height: 1;
+  }
+
+  /* ---------- タイトル ---------- */
+  #screen-title { background-image: url(assets/img/bg_home.jpg); justify-content: center; }
+  #screen-title .inner { justify-content: center; }
+  .logo { width: 82%; max-width: 330px; filter: drop-shadow(0 4px 10px rgba(10,18,48,.55)); margin-top: 6px; }
+  .tagline { margin-top: 6px; font-size: 14px; font-weight: 800; color: #fff; letter-spacing: 3px; text-shadow: 0 2px 6px rgba(10,18,48,.8); }
+  #screen-title .badge { margin-bottom: 8px; }
+  .rule { font-size: 13px; color: #cdd9f5; line-height: 1.9; margin-top: 10px; }
+  .rule b { color: #ffd94d; }
+  .cta-note { font-size: 12px; color: #fff; line-height: 1.8; margin-top: 12px; text-shadow: 0 1px 4px rgba(10,18,48,.9); font-weight: 700; }
+  .spacer { flex: 1; min-height: 0; }
+
+  /* ---------- バトル ---------- */
+  #screen-battle { transition: filter .4s; }
+  #screen-battle::before { /* 画面下に向けて暗くして文字を読みやすくする */
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(10,18,48,.25) 0%, rgba(10,18,48,0) 30%, rgba(10,18,48,.55) 62%, rgba(10,18,48,.92) 100%);
+  }
+  #screen-battle > * { position: relative; }
+  #screen-battle.dark { filter: brightness(.6) saturate(.8); }
+  .top-row { width: 100%; max-width: 440px; display: flex; align-items: center; justify-content: space-between; padding-right: 46px; }
+  .enemy-name { font-size: 18px; font-weight: 900; color: #ffd94d; letter-spacing: 1px; text-shadow: 0 2px 6px rgba(0,0,0,.7); margin-top: 8px; }
+  .hp-wrap { width: 100%; margin-top: 6px; }
+  .hpbar { height: 16px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; overflow: hidden; position: relative; }
+  .hptrail, .hpfill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
+  .hptrail { width: 100%; background: #fff3c4; transition: width .7s ease .4s; }
+  .hpfill { width: 100%; background: linear-gradient(90deg, #ff5f6d, #ff8a5c); transition: width .3s ease-out; }
+  .hptext { font-size: 12px; font-weight: 800; color: #fff; margin-top: 3px; text-shadow: 0 1px 4px #000; }
+
+  .stage { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+  #enemy-img { max-height: 100%; max-width: 78%; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0,0,0,.55)); transition: opacity .6s, transform .6s; }
+  #enemy-img.hit { animation: hit .45s; }
+  #enemy-img.dodge { animation: dodge .5s; }
+  #enemy-img.dead { opacity: 0; transform: scale(.85) translateY(20px); }
+  @keyframes hit {
+    0% { transform: translateX(0); filter: brightness(2.2) drop-shadow(0 0 16px #fff); }
+    15% { transform: translateX(-16px) rotate(-3deg); }
+    30% { transform: translateX(14px) rotate(3deg); filter: brightness(1.6) drop-shadow(0 10px 14px rgba(0,0,0,.55)); }
+    50% { transform: translateX(-9px); }
+    70% { transform: translateX(6px); }
+    100% { transform: translateX(0); }
+  }
+  @keyframes dodge { 0% { transform: translateX(0); } 30% { transform: translateX(34px) rotate(4deg); } 100% { transform: translateX(0); } }
+
+  #judge {
+    position: absolute; left: 0; right: 0; top: 8%; font-size: 40px; font-weight: 900; letter-spacing: 3px;
+    pointer-events: none; opacity: 0; text-shadow: 0 3px 8px rgba(0,0,0,.85);
+  }
+  #judge.show { animation: judgePop .9s ease-out forwards; }
+  #judge.ex { font-size: 42px; letter-spacing: 1px; white-space: nowrap; color: #ffd94d; text-shadow: 0 0 22px rgba(255,217,77,.95), 0 3px 8px rgba(0,0,0,.8); }
+  #judge.ex.show { animation: judgeEx 1.6s ease-out forwards; }
+  #judge.pf { color: #7ef0ff; } #judge.gr { color: #9dff8a; } #judge.gd { color: #ffd0d4; }
+  #judge.ni { color: #cdd9f5; } #judge.mi { color: #9aa3bd; }
+  @keyframes judgePop { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.25); } 32% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+  @keyframes judgeEx { 0% { opacity: 0; transform: scale(.3) rotate(-6deg); } 14% { opacity: 1; transform: scale(1.5) rotate(2deg); } 28% { transform: scale(1.15); } 85% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0; transform: scale(1.3); } }
+
+  #dmg {
+    position: absolute; left: 50%; top: 38%; font-size: 52px; font-weight: 900; color: #fff; pointer-events: none; opacity: 0;
+    -webkit-text-stroke: 2px #b3202f; paint-order: stroke fill; text-shadow: 0 4px 10px rgba(0,0,0,.6);
+  }
+  #dmg.show { animation: dmgPop .95s ease-out forwards; }
+  #dmg.big { font-size: 74px; color: #ffe98a; -webkit-text-stroke: 3px #a65a00; }
+  @keyframes dmgPop { 0% { opacity: 0; transform: translate(-50%, 20px) scale(.4); } 20% { opacity: 1; transform: translate(-50%, -20px) scale(1.4); } 40% { transform: translate(-50%, -30px) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -80px) scale(1); } }
+
+  #flash { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0; background: radial-gradient(circle, rgba(255,246,190,.95) 0%, rgba(255,217,77,.75) 60%, rgba(255,180,30,.5) 100%); }
+  #flash.show { animation: flashAnim .7s ease-out; }
+  @keyframes flashAnim { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+
+  #warn { position: fixed; inset: 0; z-index: 30; pointer-events: none; display: flex; align-items: flex-start; justify-content: center; padding-top: 36%; opacity: 0;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 35%, rgba(190,10,30,.65) 100%); }
+  #warn.show { animation: warnAnim var(--warning-duration) ease-in-out; }
+  #warn span { font-size: 22px; text-align: center; max-width: 88%; font-weight: 900; color: #ff6a5c; letter-spacing: 2px; text-shadow: 0 0 18px rgba(255,40,40,.9), 0 3px 6px #000;
+    background: rgba(0,0,0,.6); padding: 10px 18px; border-radius: 12px; border: 2px solid #ff6a5c; }
+  @keyframes warnAnim { 0% { opacity: 0; } 5% { opacity: 1; } 12% { opacity: .35; } 20% { opacity: 1; } 27% { opacity: .35; } 35% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+
+  .panel { width: 100%; }
+  .target { font-size: 14px; color: #cdd9f5; font-weight: 700; text-shadow: 0 1px 4px #000; }
+  .target b { font-size: 28px; color: #ffd94d; letter-spacing: 1px; }
+  .elapsed { font-size: 56px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 1px; line-height: 1.05; text-shadow: 0 3px 10px rgba(0,0,0,.7); }
+  .elapsed small { font-size: 22px; }
+  .elapsed.unknown { color: #ff8a5c; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .45; } }
+  .gauge { height: 20px; margin-top: 8px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.4); border-radius: 999px; overflow: hidden; position: relative; }
+  .gaugefill { height: 100%; width: 100%; transform-origin: left center; transform: scaleX(0); background: linear-gradient(90deg, #3ec5ff, #7ef0ff); will-change: transform; }
+  .gaugefill.near { background: linear-gradient(90deg, #ffe98a, #ffd94d); box-shadow: 0 0 14px rgba(255,217,77,.9); }
+  .gaugemark { position: absolute; top: 0; bottom: 0; right: 0; width: 4px; background: #ffd94d; }
+  .gauge-lost { height: 20px; margin-top: 8px; border-radius: 999px; border: 2px dashed rgba(255,138,92,.8); color: #ff8a5c; font-size: 13px; font-weight: 900; line-height: 16px; letter-spacing: 2px; background: rgba(0,0,0,.45); }
+  .note { font-size: 12px; color: #cdd9f5; margin-top: 5px; min-height: 18px; text-shadow: 0 1px 4px #000; }
+  .note b { color: #ffd94d; font-size: 14px; }
+  #action { height: 92px; font-size: 32px; letter-spacing: 6px; margin-top: 8px; }
+  #action.stop { background: linear-gradient(180deg, #ff9a8a, #e33f4e); color: #fff; box-shadow: 0 7px 0 #8f1622, 0 10px 24px rgba(0,0,0,.4); }
+  #action.stop:active { box-shadow: 0 2px 0 #8f1622; }
+  #action:disabled { background: rgba(10,18,48,.62); color: #cdd9f5; border: 1px solid rgba(255,217,77,.45);
+    box-shadow: none; transform: none; cursor: default; font-size: 18px; letter-spacing: 2px; }
+  #note .start-cue { color: #fff3c4; }
+
+  /* ---------- 結果 ---------- */
+  #screen-result { background-image: url(assets/img/bg_home.jpg); overflow-y: auto; justify-content: flex-start; }
+  #screen-result .inner { flex: none; padding-bottom: 10px; }
+  .score-big { font-size: 56px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .score-big small { font-size: 18px; color: #cdd9f5; -webkit-text-fill-color: #cdd9f5; }
+  .score-sub { font-size: 12px; color: #9db4e8; margin-top: 2px; }
+  .counts { font-size: 14px; color: #cdd9f5; margin-top: 12px; line-height: 2; }
+  .counts b { color: #ffd94d; }
+  .comment { font-size: 14px; color: #cdd9f5; margin-top: 10px; line-height: 1.7; }
+  .comment b { color: #ffd94d; }
+  .result-title { font-size: 22px; margin: 8px 0 10px; text-shadow: none; }
+  .rounds-list { font-size: 12px; color: #9db4e8; margin-top: 8px; line-height: 1.8; }
+  #share-preview-link { display: block; width: 100%; max-width: 330px; margin: 12px auto 0; }
+  #share-preview { display: block; width: 100%; height: auto; border: 1px solid #c9a227; border-radius: 8px; }
+  #save-image { display: block; text-decoration: none; }
+  @media (max-height: 700px) {
+    .elapsed { font-size: 46px; } #action { height: 76px; } .target b { font-size: 24px; }
+    #judge { font-size: 32px; } #judge.ex { font-size: 36px; } .logo { width: 62%; }
+  }
+</style>
+</head>
+<body>
+<button id="mute" aria-label="音の切り替え">🔊</button>
+<div id="flash"></div>
+<div id="warn" aria-hidden="true"><span>⚠ この敵はゲージが見えなくなるぞ！</span></div>
+
+<!-- タイトル -->
+<div class="screen" id="screen-title">
+  <div class="inner">
+    <div class="spacer"></div>
+    <div class="badge">ブラウザ体験版・ダウンロード不要</div>
+    <img class="logo" src="assets/img/logo.png" alt="タイムブレイブ" width="328" height="148">
+    <div class="tagline">体内時計バトルRPG</div>
+    <div class="spacer"></div>
+    <div class="card">
+      <div style="font-size:16px; font-weight:800; line-height:1.8;">目標の秒数ピッタリにSTOPを押すだけ。</div>
+      <div class="rule">
+        誤差が小さいほど大ダメージ！<br>
+        誤差 0.000秒 ＝ <b>EXCELLENT</b> で一撃必殺<br>
+        全3ラウンド・約30秒で遊べるよ
+      </div>
+      <button class="btn" id="btn-start">▶ あそぶ</button>
+    </div>
+    <div class="cta-note">続きはアプリで：20ステージ・仲間20体・週間ランキング・友達対戦</div>
+  </div>
+</div>
+
+<!-- バトル -->
+<div class="screen hidden" id="screen-battle">
+  <div class="top-row"><div class="badge" id="round-label">ラウンド 1 / 3</div></div>
+  <div class="inner">
+    <div class="enemy-name" id="enemy-name">ダークスライム</div>
+    <div class="hp-wrap">
+      <div class="hpbar"><div class="hptrail" id="hp-trail"></div><div class="hpfill" id="hp-fill"></div></div>
+      <div class="hptext" id="hp-text">HP 40 / 40</div>
+    </div>
+    <div class="stage">
+      <img id="enemy-img" alt="" width="300" height="480">
+      <div id="judge"></div>
+      <div id="dmg"></div>
+    </div>
+    <div class="panel">
+      <div class="target">目標時間 <b id="target-text">2.00</b> 秒</div>
+      <div class="elapsed" id="elapsed">0.000<small> 秒</small></div>
+      <div class="gauge" id="gauge-wrap"><div class="gaugefill" id="gauge-fill"></div><div class="gaugemark"></div></div>
+      <div class="gauge-lost hidden" id="gauge-lost">ゲージなし</div>
+      <div class="note" id="note" aria-live="polite"></div>
+      <button class="btn" id="action">START</button>
+    </div>
+  </div>
+</div>
+
+<!-- 結果 -->
+<div class="screen hidden" id="screen-result">
+  <div class="inner">
+    <img src="assets/img/logo.png" alt="タイムブレイブ" width="164" height="74" style="width:164px;height:auto;filter:drop-shadow(0 3px 8px rgba(10,18,48,.5));">
+    <h2 class="gold-text result-title">あなたの体内時計</h2>
+    <div class="card">
+      <div class="score-big gold-text"><span id="total-score">0</span><small> / 3,000点</small></div>
+      <div class="score-sub">3ラウンドの合計スコア</div>
+      <div class="counts" id="counts"></div>
+      <div class="rounds-list" id="rounds-list"></div>
+      <div class="comment" id="result-comment"></div>
+      <a id="share-preview-link" class="hidden" target="_blank" rel="noopener" aria-label="共有画像を新しいタブで開く">
+        <img id="share-preview" alt="タイムブレイブ体験版の結果カード" width="1536" height="1024">
+      </a>
+      <button class="btn" id="btn-share">結果をシェア</button>
+      <a class="btn ghost hidden" id="save-image" download="timebrave_result.png" target="_blank" rel="noopener">画像を保存</a>
+      <button class="btn app" id="btn-app">App Storeで続きを遊ぶ</button>
+      <button class="btn ghost" id="btn-retry">もう一度遊ぶ</button>
+    </div>
+    <div class="cta-note">本編では20ステージ・仲間20体・週間ランキング・友達対戦が遊べるよ</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var APP_URL = "https://apps.apple.com/jp/app/id6827045451";
+  // HPは本編ステージ1「訓練場」の1・2体目(25/40)と影の魔竜(220)。倒せなくても次へ進む
+  var rounds = [
+    { target: 2000, enemy: "ダークスライム", img: "enemy_slime", bg: "bg_slime", hidden: false, hp: 25, hint: "ゲージが右端に届いた瞬間にSTOP！" },
+    { target: 3500, enemy: "ダークスライム", img: "enemy_slime", bg: "bg_slime", hidden: false, hp: 40, hint: "少し長め。リズムを刻んで止めよう" },
+    { target: 2450, enemy: "影の魔竜", img: "enemy_dragon", bg: "bg_dragon", hidden: true, hp: 220, hint: "ゲージも数字も見えない。体内時計だけが頼り" }
+  ];
+  var BASE_ATTACK = 20; // 本編の初期キャラ(レオン等)のLv1攻撃力
+  var MULT = { PERFECT: 1.5, GREAT: 1.25, GOOD: 1.0, NICE: 0.75, MISS: 0.4 };
+  var RANK_CLASS = { EXCELLENT: "ex", PERFECT: "pf", GREAT: "gr", GOOD: "gd", NICE: "ni", MISS: "mi" };
+  var roundIndex = 0, hp = 0, totalScore = 0, counts, roundLog;
+  var state = "idle"; // idle / warning / running / judging / result
+  var startTime = 0, rafId = 0, lastShown = "";
+  var WARNING_MS = 3000, roundTimers = new Set();
+  $("warn").style.setProperty("--warning-duration", WARNING_MS + "ms");
+
+  function $(id) { return document.getElementById(id); }
+  function show(id) { $(id).classList.remove("hidden"); }
+  function hide(id) { $(id).classList.add("hidden"); }
+  function resetCounts() { counts = { EXCELLENT: 0, PERFECT: 0, GREAT: 0, GOOD: 0, NICE: 0, MISS: 0 }; roundLog = []; }
+  function restart(from) {
+    clearShareCard();
+    roundIndex = 0; totalScore = 0; resetCounts();
+    hide(from); show("screen-battle"); setupRound();
+  }
+  function retrigger(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+  // ---------- 音 (WebAudioでデコードして低遅延再生。読めなければ合成音) ----------
+  var SOUNDS = { start: "start.wav", stop: "stop.wav", just: "rank_just.wav", perfect: "rank_perfect.wav", great: "rank_great.wav",
+    good: "rank_good.wav", nice: "rank_nice.wav", miss: "rank_miss.wav", defeat: "enemy_defeat.wav", victory: "victory.wav",
+    warning: "warning.wav", tap: "ui_tap.wav", cutin: "excellent_cutin.m4a" };
+  var VOLUME = { warning: .7, cutin: .8, victory: .8, tap: .6 };
+  var muted = false;
+  try { muted = localStorage.getItem("tb_muted") === "1"; } catch (e) {}
+  var ctx = null, buffers = {}, loading = false;
+
+  function unlockAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!ctx) ctx = new AC();
+      if (ctx.state === "suspended") ctx.resume();
+      // iOS Safari対策: ユーザー操作中に無音バッファを1回鳴らして解錠する
+      var b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource();
+      s.buffer = b; s.connect(ctx.destination); s.start(0);
+      if (!loading) { loading = true; loadAll(); }
+    } catch (e) {}
+  }
+  function loadAll() {
+    Object.keys(SOUNDS).forEach(function (k) {
+      try {
+        fetch("assets/snd/" + SOUNDS[k]).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+          .then(function (ab) { ctx.decodeAudioData(ab, function (buf) { buffers[k] = buf; }, function () {}); })
+          .catch(function () {});
+      } catch (e) {}
+    });
+  }
+  function beep(freq, dur, type, vol, delay) {
+    try {
+      var t = ctx.currentTime + (delay || 0), o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || .12, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur);
+    } catch (e) {}
+  }
+  var FALLBACK = {
+    start: function () { beep(660, .1); }, stop: function () { beep(300, .08, "square", .08); },
+    just: function () { beep(880, .12, "sine", .15); beep(1174, .12, "sine", .15, .11); beep(1568, .25, "sine", .15, .22); },
+    perfect: function () { beep(880, .2, "sine", .14); }, great: function () { beep(740, .18); }, good: function () { beep(620, .15); },
+    nice: function () { beep(520, .15); }, miss: function () { beep(160, .3, "sawtooth", .08); },
+    defeat: function () { beep(400, .3, "triangle", .12); beep(250, .4, "triangle", .12, .15); },
+    victory: function () { beep(784, .15); beep(988, .15, "sine", .12, .15); beep(1318, .35, "sine", .12, .3); },
+    warning: function () { beep(220, .25, "sawtooth", .1); beep(220, .25, "sawtooth", .1, .35); }, tap: function () { beep(700, .05); }, cutin: function () {}
+  };
+  function play(name) {
+    if (muted || !ctx) return;
+    try {
+      if (ctx.state === "suspended") ctx.resume();
+      var buf = buffers[name];
+      if (!buf) { if (FALLBACK[name]) FALLBACK[name](); return; }
+      var s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = buf; g.gain.value = VOLUME[name] || 1;
+      s.connect(g); g.connect(ctx.destination); s.start(0);
+    } catch (e) {}
+  }
+  function later(fn, ms) {
+    var timer = setTimeout(function () { roundTimers.delete(timer); fn(); }, ms);
+    roundTimers.add(timer);
+  }
+  function clearRoundActivity() {
+    roundTimers.forEach(function (timer) { clearTimeout(timer); });
+    roundTimers.clear();
+    cancelAnimationFrame(rafId);
+    $("warn").classList.remove("show");
+    $("flash").classList.remove("show");
+  }
+  function refreshMute() { $("mute").textContent = muted ? "🔇" : "🔊"; }
+  $("mute").addEventListener("click", function () {
+    unlockAudio();
+    muted = !muted;
+    try { localStorage.setItem("tb_muted", muted ? "1" : "0"); } catch (e) {}
+    refreshMute();
+    if (!muted) play("tap");
+  });
+  refreshMute();
+
+  // ---------- 本編(AccuracyRank.swift / BattleEngine.swift / RankedScoring.swift)に合わせた判定 ----------
+  function judgeOf(err) { // err: 絶対誤差(整数ms)
+    if (err === 0) return "EXCELLENT";
+    if (err <= 50) return "PERFECT";
+    if (err <= 150) return "GREAT";
+    if (err <= 350) return "GOOD";
+    if (err <= 700) return "NICE";
+    return "MISS";
+  }
+  function damageOf(judge, err, enemyHP) {
+    if (judge === "EXCELLENT") return Math.max(Math.round(BASE_ATTACK * MULT.PERFECT), enemyHP); // 誤差0msは残りHPに関係なく一撃
+    return Math.max(1, Math.round(BASE_ATTACK * MULT[judge]));
+  }
+  function scoreOf(err) { return Math.max(0, 1000 - err); }
+  function fmt(ms) { return (ms / 1000).toFixed(3); }
+
+  // ---------- 画面 ----------
+  function setHP(animate) {
+    var r = rounds[roundIndex], pct = Math.max(0, hp / r.hp * 100) + "%";
+    $("hp-fill").style.width = pct;
+    $("hp-trail").style.transition = animate ? "" : "none";
+    $("hp-trail").style.width = pct;
+    $("hp-text").textContent = "HP " + hp + " / " + r.hp;
+  }
+  function setElapsed(text) { $("elapsed").innerHTML = text + "<small> 秒</small>"; }
+
+  function setupRound() {
+    clearRoundActivity();
+    var r = rounds[roundIndex];
+    state = "idle"; hp = r.hp;
+    $("screen-battle").style.backgroundImage = "url(assets/img/" + r.bg + ".jpg)";
+    $("screen-battle").classList.remove("dark");
+    $("round-label").textContent = "ラウンド " + (roundIndex + 1) + " / 3";
+    $("enemy-name").textContent = r.enemy;
+    var img = $("enemy-img"); img.className = ""; img.src = "assets/img/" + r.img + ".png"; img.alt = r.enemy;
+    $("target-text").textContent = (r.target / 1000).toFixed(2);
+    $("elapsed").className = "elapsed"; setElapsed("0.000"); lastShown = "";
+    var gf = $("gauge-fill"); gf.style.transform = "scaleX(0)"; gf.classList.remove("near");
+    $("judge").className = ""; $("dmg").className = "";
+    if (r.hidden) { hide("gauge-wrap"); show("gauge-lost"); } else { show("gauge-wrap"); hide("gauge-lost"); }
+    $("note").innerHTML = r.hint;
+    if (r.hidden) {
+      $("screen-battle").classList.add("dark");
+      $("elapsed").className = "elapsed unknown"; setElapsed("?.???");
+      $("note").textContent = "ゲージなし。体内時計だけが頼り！";
+      retrigger($("warn"), "show");
+      if (!document.hidden) play("warning");
+      later(function () { $("warn").classList.remove("show"); }, WARNING_MS);
+    }
+    var a = $("action"); a.className = "btn"; a.textContent = "START"; a.disabled = false;
+    setHP(false);
+  }
+
+  function tick() {
+    if (state !== "running") return;
+    var r = rounds[roundIndex], el = performance.now() - startTime;
+    if (!r.hidden) {
+      var p = Math.min(el / r.target, 1);
+      $("gauge-fill").style.transform = "scaleX(" + p + ")";
+      if (p > .9) $("gauge-fill").classList.add("near");
+      var t = fmt(el); // 文字列の更新はms単位が変わる時だけ
+      if (t !== lastShown) { lastShown = t; setElapsed(t); }
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function startRound() {
+    if (!rounds[roundIndex].hidden) { beginTiming(false); return; }
+    $("elapsed").className = "elapsed unknown"; setElapsed("?.???");
+    $("warn").classList.remove("show");
+    beginTiming(true);
+  }
+
+  function beginTiming(hiddenGauge) {
+    $("note").innerHTML = hiddenGauge ? "<b>感覚で止めろ！</b>" : "";
+    state = "running";
+    startTime = performance.now();
+    play("start");
+    var a = $("action"); a.className = "btn stop"; a.textContent = "STOP"; a.disabled = false;
+    if (!hiddenGauge) rafId = requestAnimationFrame(tick);
+  }
+
+  function stopRound() {
+    var now = performance.now();
+    if (state !== "running" || now - startTime < 150) return; // 多重発火・START直後の誤タップ防止
+    state = "judging";
+    clearRoundActivity();
+    $("action").disabled = true;
+    $("action").textContent = "判定中";
+    if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
+    var r = rounds[roundIndex];
+    var actual = Math.round(now - startTime);
+    var signed = actual - r.target, err = Math.abs(signed);
+    var judge = judgeOf(err), dmg = damageOf(judge, err, hp), sc = scoreOf(err);
+    counts[judge]++; totalScore += sc;
+    roundLog.push({ judge: judge, signed: signed, score: sc });
+    var killed = dmg >= hp;
+    hp = Math.max(0, hp - dmg);
+
+    $("screen-battle").classList.remove("dark");
+    $("elapsed").className = "elapsed"; setElapsed(fmt(actual));
+    if (!r.hidden) { $("gauge-fill").style.transform = "scaleX(" + Math.min(actual / r.target, 1) + ")"; }
+    $("note").innerHTML = "誤差 <b>" + fmt(err) + "秒</b>" + (err === 0 ? "（ジャスト！）" : signed < 0 ? "（早い）" : "（遅い）") + "　+" + sc + "点";
+
+    var j = $("judge"); j.textContent = judge; j.className = RANK_CLASS[judge]; retrigger(j, "show");
+    var d = $("dmg"), img = $("enemy-img");
+    if (judge === "MISS") {
+      d.textContent = "MISS"; d.className = ""; retrigger(d, "show");
+      retrigger(img, "dodge");
+    } else {
+      d.textContent = dmg; d.className = judge === "EXCELLENT" ? "big" : ""; retrigger(d, "show");
+      retrigger(img, "hit");
+      setHP(true);
+    }
+
+    play("stop");
+    var rankSnd = { EXCELLENT: "just", PERFECT: "perfect", GREAT: "great", GOOD: "good", NICE: "nice", MISS: "miss" }[judge];
+    later(function () { play(rankSnd); }, 90);
+    if (judge === "EXCELLENT") {
+      retrigger($("flash"), "show");
+      later(function () { play("cutin"); }, 120);
+    }
+    if (killed) { later(function () { img.classList.remove("hit"); img.classList.add("dead"); play("defeat"); }, judge === "EXCELLENT" ? 900 : 650); }
+
+    later(function () {
+      if (roundIndex < rounds.length - 1) { roundIndex++; setupRound(); } else { showResult(); }
+    }, judge === "EXCELLENT" || killed ? 2400 : 1600);
+  }
+
+  function showResult() {
+    clearRoundActivity();
+    state = "result";
+    hide("screen-battle"); show("screen-result");
+    $("screen-result").scrollTop = 0;
+    $("total-score").textContent = totalScore.toLocaleString();
+    var c = counts;
+    $("counts").innerHTML =
+      "EXCELLENT <b>" + c.EXCELLENT + "</b>　PERFECT <b>" + c.PERFECT + "</b>　GREAT <b>" + c.GREAT + "</b><br>" +
+      "GOOD <b>" + c.GOOD + "</b>　NICE <b>" + c.NICE + "</b>　MISS <b>" + c.MISS + "</b>";
+    $("rounds-list").innerHTML = roundLog.map(function (l, i) {
+      return "R" + (i + 1) + "　" + l.judge + "　" + (l.signed >= 0 ? "+" : "-") + fmt(Math.abs(l.signed)) + "秒　" + l.score + "点";
+    }).join("<br>");
+    var comment;
+    if (totalScore >= 2900) comment = "ほぼ完璧…！<b>あなたの体内時計、すごい。</b><br>本編の週間ランキングで全国と勝負してみて！";
+    else if (totalScore >= 2600) comment = "かなり正確！<b>あと少しでEXCELLENT。</b><br>本編で20体の仲間と挑戦してみて！";
+    else if (totalScore >= 2000) comment = "なかなかいい感じ！<b>慣れればもっと伸びるよ。</b><br>本編のゲージなしボス戦も待ってる！";
+    else comment = "体内時計は鍛えられる！<b>もう一度挑戦してみよう。</b><br>本編なら仲間の力も借りられるよ。";
+    $("result-comment").innerHTML = comment;
+    prepareShareCard();
+    play("victory");
+  }
+
+  // ---------- 共有カード ----------
+  var shareCardURL = "", shareFile = null, shareCardVersion = 0;
+
+  function clearShareCard() {
+    shareCardVersion++;
+    if (shareCardURL) URL.revokeObjectURL(shareCardURL);
+    shareCardURL = ""; shareFile = null;
+    $("share-preview").removeAttribute("src");
+    ["share-preview-link", "save-image"].forEach(function (id) {
+      hide(id);
+      $(id).removeAttribute("href");
+    });
+    $("btn-share").disabled = false;
+  }
+
+  function loadImage(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  var SHARE_COLORS = { EXCELLENT: "#6a0fe0", PERFECT: "#f35300", GREAT: "#e00000", GOOD: "#0e49e0", NICE: "#0a6a10", MISS: "#6b6b6b" };
+  var SHARE_COLUMN_X = { EXCELLENT: 243, PERFECT: 478, GREAT: 695, GOOD: 903, NICE: 1114, MISS: 1320 };
+
+  function drawShareCard(template) {
+    var canvas = document.createElement("canvas");
+    canvas.width = 1536; canvas.height = 1024;
+    var c = canvas.getContext("2d");
+    c.drawImage(template, 0, 0, 1536, 1024);
+    c.textBaseline = "middle"; c.textAlign = "center";
+    var family = 'system-ui, "Hiragino Sans", sans-serif';
+
+    // 左の空欄ピル(約 x:275-835, y:540-675)に合計スコア。桁が増えても収まるよう縮小
+    var scoreText = totalScore.toLocaleString(), size = 120;
+    c.font = "900 " + size + "px " + family;
+    while (c.measureText(scoreText).width > 500 && size > 40) { size -= 4; c.font = "900 " + size + "px " + family; }
+    c.fillStyle = "#6a3519";
+    c.fillText(scoreText, 555, 612);
+
+    c.font = "900 64px " + family;
+    Object.keys(SHARE_COLUMN_X).forEach(function (judge) {
+      c.fillStyle = SHARE_COLORS[judge];
+      c.fillText(String(counts[judge]), SHARE_COLUMN_X[judge], 792);
+    });
+    return canvas;
+  }
+
+  function prepareShareCard() {
+    var version = shareCardVersion;
+    $("btn-share").disabled = true;
+    Promise.all([
+      loadImage("assets/img/share_template_ja.webp"),
+      document.fonts && document.fonts.ready
+    ]).then(function (images) {
+      if (version !== shareCardVersion) return;
+      drawShareCard(images[0]).toBlob(function (blob) {
+        if (version !== shareCardVersion) return;
+        if (blob) {
+          shareFile = new File([blob], "timebrave_result.png", { type: "image/png" });
+          shareCardURL = URL.createObjectURL(blob);
+          $("share-preview").src = shareCardURL;
+          ["share-preview-link", "save-image"].forEach(function (id) {
+            $(id).href = shareCardURL;
+            show(id);
+          });
+        }
+        $("btn-share").disabled = false;
+      }, "image/png");
+    }).catch(function () {
+      if (version === shareCardVersion) $("btn-share").disabled = false;
+    });
+  }
+
+  // STOPは指を置いた瞬間(pointerdown)に反応させる。STARTはclickで受け付ける
+  $("action").addEventListener("pointerdown", function (e) {
+    if (state === "running") { e.preventDefault(); stopRound(); }
+  });
+  $("action").addEventListener("click", function () {
+    if (state === "idle") { play("tap"); startRound(); }
+  });
+  // キーボード(PC)でもSTOPできるようにする
+  document.addEventListener("keydown", function (e) {
+    if ((e.code === "Space" || e.code === "Enter") && state === "running" && !e.repeat) { e.preventDefault(); stopRound(); }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && state === "running") setupRound();
+  });
+  $("btn-start").addEventListener("click", function () { unlockAudio(); play("tap"); restart("screen-title"); });
+  $("btn-retry").addEventListener("click", function () { play("tap"); restart("screen-result"); });
+  $("btn-app").addEventListener("click", function () { play("tap"); window.open(APP_URL, "_blank", "noopener"); });
+  $("btn-share").addEventListener("click", async function () {
+    play("tap");
+    var text = "タイムブレイブ体験版で体内時計を試したよ！スコア " + totalScore.toLocaleString() + "/3,000点（EXCELLENT " + counts.EXCELLENT + "回）\nあなたは誤差0出せる？\nApp Storeで「タイムブレイブ」と検索 #タイムブレイブ";
+    function viaX() { window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text), "_blank", "noopener"); }
+    if (!navigator.share) { viaX(); return; }
+    if (shareFile && navigator.canShare) {
+      try {
+        if (navigator.canShare({ files: [shareFile] })) {
+          await navigator.share({ files: [shareFile], text: text });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.share({ text: text });
+    } catch (err) {
+      if (!err || err.name !== "AbortError") viaX();
+    }
+  });
+  // 画面ごとに用意する背景の先読み(切り替え時のちらつき防止)
+  ["bg_slime", "bg_dragon"].forEach(function (n) { new Image().src = "assets/img/" + n + ".jpg"; });
+  ["enemy_slime", "enemy_dragon"].forEach(function (n) { new Image().src = "assets/img/" + n + ".png"; });
+})();
+</script>
+</body>
+</html>
