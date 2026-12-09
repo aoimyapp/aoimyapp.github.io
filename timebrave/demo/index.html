@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0a1230">
 <title>タイムブレイブ ブラウザ体験版</title>
 <link rel="icon" href="assets/img/tokiseki.png">
+<script data-goatcounter="https://aoimyapp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="タイムブレイブ ブラウザ体験版">
 <meta property="og:description" content="ダウンロード不要・約30秒。あなたの体内時計は何点？ブラウザですぐ遊べるタイムブレイブの体験版。">
@@ -246,6 +247,15 @@
 <script>
 (function () {
   "use strict";
+  // 匿名アクセス計測(GoatCounter)。未読込・ブロック時も例外を出さずゲームを止めない。スコア等の値は送らない
+  function track(name) {
+    try {
+      if (window.goatcounter && typeof window.goatcounter.count === "function") {
+        window.goatcounter.count({ path: name, title: name, event: true });
+      }
+    } catch (e) {}
+  }
+  var startTracked = false;
   var APP_URL = "https://apps.apple.com/jp/app/id6827045451";
   // HPは本編ステージ1「訓練場」の1・2体目(25/40)と影の魔竜(220)。倒せなくても次へ進む
   var rounds = [
@@ -409,6 +419,7 @@
   }
 
   function startRound() {
+    if (!startTracked) { startTracked = true; track("demo-start"); }
     if (!rounds[roundIndex].hidden) { beginTiming(false); return; }
     $("elapsed").className = "elapsed unknown"; setElapsed("?.???");
     $("warn").classList.remove("show");
@@ -489,6 +500,7 @@
     else comment = "体内時計は鍛えられる！<b>もう一度挑戦してみよう。</b><br>本編なら仲間の力も借りられるよ。";
     $("result-comment").innerHTML = comment;
     prepareShareCard();
+    track("demo-finish");
     play("victory");
   }
 
@@ -584,9 +596,10 @@
     if (document.hidden && state === "running") setupRound();
   });
   $("btn-start").addEventListener("click", function () { unlockAudio(); play("tap"); restart("screen-title"); });
-  $("btn-retry").addEventListener("click", function () { play("tap"); restart("screen-result"); });
-  $("btn-app").addEventListener("click", function () { play("tap"); window.open(APP_URL, "_blank", "noopener"); });
+  $("btn-retry").addEventListener("click", function () { track("demo-retry"); play("tap"); restart("screen-result"); });
+  $("btn-app").addEventListener("click", function () { track("demo-appstore"); play("tap"); window.open(APP_URL, "_blank", "noopener"); });
   $("btn-share").addEventListener("click", async function () {
+    track("demo-share");
     play("tap");
     var text = "体内時計テスト、3,000点中 " + totalScore.toLocaleString() + "点だった⏱️\n君は超えられる？ダウンロード不要で30秒👇\n\n" + DEMO_URL + "\n\n#タイムブレイブ";
     function viaX() { window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text), "_blank", "noopener"); }
