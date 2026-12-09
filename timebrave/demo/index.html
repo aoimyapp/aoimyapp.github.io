@@ -601,7 +601,7 @@
   $("btn-share").addEventListener("click", async function () {
     track("demo-share");
     play("tap");
-    var text = "体内時計テスト、3,000点中 " + totalScore.toLocaleString() + "点だった⏱️\n君は超えられる？ダウンロード不要で30秒👇\n\n" + DEMO_URL + "\n\n#タイムブレイブ";
+    var text = "体内時計テスト、3,000点中 " + totalScore.toLocaleString() + "点だった⏱️\n君は超えられる？ダウンロード不要で30秒👇\n\n" + DEMO_URL + "\n\n#タイムブレイブ #タイブレ";
     function viaX() { window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text), "_blank", "noopener"); }
     if (!navigator.share) { viaX(); return; }
     if (shareFile && navigator.canShare) {
