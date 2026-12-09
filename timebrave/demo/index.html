@@ -493,6 +493,7 @@
   }
 
   // ---------- 共有カード ----------
+  var DEMO_URL = "https://aoimyapp.github.io/timebrave/demo/";
   var shareCardURL = "", shareFile = null, shareCardVersion = 0;
 
   function clearShareCard() {
@@ -587,7 +588,7 @@
   $("btn-app").addEventListener("click", function () { play("tap"); window.open(APP_URL, "_blank", "noopener"); });
   $("btn-share").addEventListener("click", async function () {
     play("tap");
-    var text = "タイムブレイブ体験版で体内時計を試したよ！スコア " + totalScore.toLocaleString() + "/3,000点（EXCELLENT " + counts.EXCELLENT + "回）\nあなたは誤差0出せる？\nApp Storeで「タイムブレイブ」と検索 #タイムブレイブ";
+    var text = "体内時計テスト、3,000点中 " + totalScore.toLocaleString() + "点だった⏱️\n君は超えられる？ダウンロード不要で30秒👇\n\n" + DEMO_URL + "\n\n#タイムブレイブ";
     function viaX() { window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text), "_blank", "noopener"); }
     if (!navigator.share) { viaX(); return; }
     if (shareFile && navigator.canShare) {
